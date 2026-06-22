@@ -26,8 +26,10 @@ func _ready() -> void:
 
 func solo_match(bots: int) -> void:
 	# Offline peer — no port, no LAN. Scene change is deferred (button-safe).
+	print("DIAG Net: solo_match enter, bots=", bots)
 	_prepare_match(bots, true)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	print("DIAG Net: peer set, type=", multiplayer.multiplayer_peer.get_class())
 	_go_to_game()
 
 func host_match(bots: int) -> void:
@@ -70,11 +72,13 @@ func _on_server_disconnected() -> void:
 	_reset("Host left")
 
 func back_to_menu() -> void:
+	# The menu is removed — restart straight into a fresh solo match instead.
 	solo_mode = false
 	_suppress_net_errors = true
 	_close_peer()
 	_suppress_net_errors = false
-	get_tree().call_deferred("change_scene_to_file", MENU_SCENE)
+	bot_count = 0
+	get_tree().call_deferred("change_scene_to_file", GAME_SCENE)
 
 func _reset(reason: String) -> void:
 	if _suppress_net_errors:

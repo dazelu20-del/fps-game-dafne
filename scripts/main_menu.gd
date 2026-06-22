@@ -86,6 +86,15 @@ func _ready() -> void:
 
 	# headless CI hooks: boot straight into a match without clicking
 	var args := OS.get_cmdline_user_args()
+	if "--click-test" in args:
+		# Simulate clicking the "Solo vs 5 bots" button after menu loads.
+		await get_tree().create_timer(1.0).timeout
+		print("DIAG: simulating button click")
+		_start_solo()
+	if "--inspect-ui" in args:
+		await get_tree().create_timer(1.0).timeout
+		_inspect_ui()
+		get_tree().quit(0)
 	if "--menu-smoke" in args:
 		print("MENU OK")
 		get_tree().quit(0)
@@ -140,7 +149,37 @@ func _style_box(control: Control, state: String, fill: Color,
 	control.add_theme_stylebox_override(state, style)
 
 func _start_solo() -> void:
+	print("DIAG: _start_solo clicked, calling Net.solo_match(5)")
 	Net.solo_match(5)
+	print("DIAG: Net.solo_match returned, current scene=", get_tree().current_scene.name)
+	print("DIAG: peer=", multiplayer.multiplayer_peer, " solo_mode=", Net.solo_mode, " bots=", Net.bot_count)
+
+func _inspect_ui() -> void:
+	# Walk the tree, report every Control's rect, mouse_filter, and z order.
+	print("=== UI INSPECT ===")
+	var vp_size := get_viewport().get_visible_rect().size
+	print("viewport size: ", vp_size)
+	var idx := 0
+	for child in get_children():
+		print("[%d] %s (z=%d mf=%d rect=%s)" % [idx, child.name,
+			child.get_index(), _mf(child), _rect_str(child)])
+		idx += 1
+		if child is Container:
+			_dump_container(child, "  ")
+
+func _dump_container(container: Container, prefix: String) -> void:
+	for child in container.get_children():
+		print("%s%s (mf=%d rect=%s visible=%s)" % [prefix, child.name,
+			_mf(child), _rect_str(child), child.visible])
+		if child is Container:
+			_dump_container(child, prefix + "  ")
+
+func _mf(c: Control) -> int:
+	return c.mouse_filter
+
+func _rect_str(c: Control) -> String:
+	var r := c.get_global_rect()
+	return "(%.0f,%.0f %.0fx%.0f)" % [r.position.x, r.position.y, r.size.x, r.size.y]
 
 func _show_status(text: String, is_error: bool) -> void:
 	if _status:

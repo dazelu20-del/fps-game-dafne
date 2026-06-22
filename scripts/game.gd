@@ -37,8 +37,11 @@ func _ready() -> void:
 
 func _boot_match() -> void:
 	if multiplayer.multiplayer_peer == null:
+		# Launched straight into the game (no menu) — default to solo vs 5 bots.
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		Net.solo_mode = true
+		if Net.bot_count <= 0:
+			Net.bot_count = 5
 	elif Net.solo_mode:
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if not multiplayer.is_server():
